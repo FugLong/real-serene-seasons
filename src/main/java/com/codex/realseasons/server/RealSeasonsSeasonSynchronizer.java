@@ -7,10 +7,11 @@ import com.codex.realseasons.config.RealSeasonsCommonConfig;
 import com.codex.realseasons.network.RealSeasonsPackets;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.Level;
 import sereneseasons.api.SSGameRules;
 import sereneseasons.init.ModConfig;
@@ -51,17 +52,15 @@ public final class RealSeasonsSeasonSynchronizer {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> resetCachedState());
         ServerTickEvents.END_SERVER_TICK.register(server -> syncAll(server, false));
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            // Send initial season state to newly joined player
             SeasonTime currentState = stateStore.current();
-            sender.sendPacket(new RealSeasonsPackets.SeasonStatePayload(currentState.getSeasonCycleTicks()));
+            ServerPlayNetworking.send(handler.getPlayer(), new RealSeasonsPackets.SeasonStatePayload(currentState.getSeasonCycleTicks()));
 
-            // Also send display days
             int days = switch (configSupplier.get().cadence()) {
                 case MONTH -> java.time.LocalDate.now(configSupplier.get().zoneId()).lengthOfMonth();
                 case WEEK -> 7;
                 case DAY -> 1;
             };
-            sender.sendPacket(new RealSeasonsPackets.DisplayDaysPayload(days));
+            ServerPlayNetworking.send(handler.getPlayer(), new RealSeasonsPackets.DisplayDaysPayload(days));
         });
     }
 
@@ -99,10 +98,10 @@ public final class RealSeasonsSeasonSynchronizer {
             return;
         }
 
-        GameRules.BooleanValue rule = level.getGameRules().getRule(SSGameRules.RULE_DOSEASONCYCLE);
-        if (rule != null && rule.get()) {
-            rule.set(false, level.getServer());
-            RealSeasonsSharedData.LOGGER.info("Disabled doSeasonCycle game rule in {} to allow real-time season syncing.", level.dimension().location());
+        GameRule<Boolean> rule = SSGameRules.RULE_DOSEASONCYCLE;
+        if (rule != null && level.getGameRules().get(rule)) {
+            level.getGameRules().set(rule, false, level.getServer());
+            RealSeasonsSharedData.LOGGER.info("Disabled doSeasonCycle game rule in {} to allow real-time season syncing.", level.dimension().identifier());
         }
         disabledCycleRule.add(level.dimension());
     }

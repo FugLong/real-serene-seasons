@@ -18,7 +18,7 @@ Screenshot taken on September 16th, Early Autumn in-game:
 - Place the built jar on both the server and clients so everyone receives calendar-driven seasons.
 
 ## Build
-- Java 21 with Gradle + Fabric Loom.
+- Java 25 with Gradle + Fabric Loom.
 - Versions live in `gradle.properties`. Run `./gradlew build`.
 
 ## License

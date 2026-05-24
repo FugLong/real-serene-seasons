@@ -8,8 +8,6 @@ import com.codex.realseasons.server.RealSeasonsSeasonStateStore;
 import com.codex.realseasons.server.RealSeasonsSeasonSynchronizer;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.loader.api.FabricLoader;
 import sereneseasons.api.season.SeasonHelper;
 
 import java.time.Clock;
@@ -33,12 +31,8 @@ public final class RealSeasonsModInitializer implements ModInitializer {
         synchronizer = new RealSeasonsSeasonSynchronizer(() -> config, calendarService, stateStore);
         synchronizer.register();
 
-        // Register S2C payload codec on the server only. The client registers in its own initializer.
-        EnvType envType = FabricLoader.getInstance().getEnvironmentType();
-        if (envType == EnvType.SERVER) {
-            PayloadTypeRegistry.playS2C().register(RealSeasonsPackets.DisplayDaysPayload.TYPE, RealSeasonsPackets.DisplayDaysPayload.STREAM_CODEC);
-            PayloadTypeRegistry.playS2C().register(RealSeasonsPackets.SeasonStatePayload.TYPE, RealSeasonsPackets.SeasonStatePayload.STREAM_CODEC);
-        }
+        PayloadTypeRegistry.clientboundPlay().register(RealSeasonsPackets.DisplayDaysPayload.TYPE, RealSeasonsPackets.DisplayDaysPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RealSeasonsPackets.SeasonStatePayload.TYPE, RealSeasonsPackets.SeasonStatePayload.CODEC);
 
         SeasonHelper.ISeasonDataProvider originalProvider = SeasonHelper.dataProvider;
         if (originalProvider != null) {
